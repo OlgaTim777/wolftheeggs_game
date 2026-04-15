@@ -1,0 +1,1800 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wolf Game Editor v78 ULTIMATE + Genially Drag&Drop</title>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #FF6B9D;
+            --secondary: #FFD93D;
+            --accent: #6BCB77;
+            --bg-body: #FFF8DC;
+            --bg-panel: #ffffff;
+            --text: #4D4D4D;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Fredoka', sans-serif; }
+        body { background-color: var(--bg-body); color: var(--text); height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+
+        header { padding: 10px 20px; background: var(--primary); color: white; display: flex; justify-content: space-between; align-items: center; z-index: 100; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        .header-actions { display: flex; gap: 10px; }
+
+        .workspace { display: flex; flex: 1; overflow: hidden; }
+        .panel { padding: 15px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
+        .panel-left { width: 360px; background: var(--bg-panel); border-right: 3px solid var(--secondary); flex-shrink: 0; }
+        .panel-center { flex: 1; display: flex; flex-direction: column; align-items: center; background: #f0f0f0; padding: 15px; min-width: 300px; }
+        .panel-right { width: 420px; background: var(--bg-panel); border-left: 3px solid var(--secondary); flex-shrink: 0; }
+
+        h2 { font-size: 1.1rem; color: var(--primary); border-bottom: 2px solid var(--secondary); margin-bottom: 5px; padding-bottom: 5px; }
+        label { font-size: 0.8rem; font-weight: bold; margin-top: 5px; display: block; color: var(--text); }
+        input, select, textarea { width: 100%; padding: 8px; border-radius: 8px; border: 1px solid #ccc; font-size: 13px; outline: none; transition: 0.3s; }
+        input:focus, textarea:focus { border-color: var(--primary); box-shadow: 0 0 5px rgba(255,107,157,0.3); }
+        textarea { resize: vertical; }
+        
+        #preview-container { width: 100%; height: 500px; background: #fff; border: 4px solid var(--primary); border-radius: 15px; overflow: hidden; position: relative; box-shadow: 0 10px 20px rgba(0,0,0,0.1); }
+        iframe { width: 100%; height: 100%; border: none; }
+
+        .code-box { width: 100%; margin-top: 15px; }
+        textarea#iframe-code { height: 70px; font-family: monospace; font-size: 11px; background: #282c34; color: #a5c261; resize: none; }
+
+        button { padding: 10px; border-radius: 10px; border: none; cursor: pointer; font-weight: bold; transition: 0.2s; background: var(--accent); color: white; }
+        button:hover { opacity: 0.9; transform: translateY(-2px); }
+        .secondary-btn { background: var(--secondary); color: var(--text); }
+
+        .pos-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; background: #f9f9f9; padding: 10px; border-radius: 8px; border: 1px solid #eee; }
+        .pos-grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; background: #f9f9f9; padding: 10px; border-radius: 8px; border: 1px solid #eee; }
+        .hot-awards { display: flex; gap: 5px; margin-top: 5px; flex-wrap: wrap; }
+        .award-btn { background: #eee; color: #333; padding: 5px; font-size: 18px; border-radius: 5px; }
+        
+        .mode-btn { padding: 6px 15px; font-size: 12px; font-weight: bold; border-radius: 6px; border: none; cursor: pointer; transition: 0.2s; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        .mode-btn.active-design { background: var(--primary); color: white; }
+        .mode-btn.active-play { background: var(--accent); color: white; }
+        .mode-btn.inactive { background: #ddd; color: #666; box-shadow: none; }
+
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #ccc; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--primary); }
+
+        /* СТИЛИ ЭКРАНА АВТОРИЗАЦИИ */
+        #editor-login-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.85); z-index: 99999; display: flex;
+            align-items: center; justify-content: center; flex-direction: column;
+            backdrop-filter: blur(5px);
+        }
+        .login-box {
+            background: white; padding: 40px; border-radius: 20px;
+            box-shadow: 0 15px 40px rgba(0,0,0,0.3); border: 5px solid var(--primary);
+            text-align: center; max-width: 400px; width: 90%;
+        }
+        .login-box h2 { font-size: 28px; margin-bottom: 15px; border: none; color: var(--primary); }
+        .login-box p { margin-bottom: 25px; color: var(--text); font-size: 16px; font-weight: bold; }
+        .login-box input {
+            font-size: 16px; padding: 15px; margin-bottom: 20px; text-align: center;
+            border: 2px solid #ccc; border-radius: 10px; width: 100%;
+        }
+        .login-box input:focus { border-color: var(--accent); }
+        .login-box button { width: 100%; font-size: 20px; padding: 15px; background: var(--accent); }
+        #login-error { color: #E91E63; font-weight: bold; margin-top: 15px; display: none; font-size: 15px; }
+        .spinner {
+            display: none; width: 40px; height: 40px; border: 5px solid #f3f3f3;
+            border-top: 5px solid var(--primary); border-radius: 50%;
+            animation: spin 1s linear infinite; margin: 20px auto;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    </style>
+</head>
+<body>
+
+<div id="editor-login-overlay">
+    <div class="login-box">
+        <h2>🔒 Доступ к редактору</h2>
+        <p>Введите ваш Email для входа:</p>
+        <input type="email" id="editor-email" placeholder="student@email.com" onkeydown="if(event.key === 'Enter') attemptEditorLogin()" oninput="this.style.borderColor='#ccc'; document.getElementById('login-error').style.display='none';">
+        <button onclick="attemptEditorLogin()">Войти</button>
+        <div class="spinner" id="login-spinner"></div>
+        <div id="login-error">Доступ запрещен. Проверьте Email.</div>
+    </div>
+</div>
+
+<header id="app-header" style="display:none;">
+    <h1>🐺 Wolf Editor v78 ULTIMATE + Genially Drag&Drop</h1>
+    <div class="header-actions">
+        <button onclick="saveProject()" class="secondary-btn">💾 Сохранить JSON</button>
+        <button onclick="document.getElementById('fileInput').click()" class="secondary-btn">📂 Загрузить JSON</button>
+        <input type="file" id="fileInput" style="display:none" onchange="loadProject(event)">
+    </div>
+</header>
+
+<div class="workspace" id="app-workspace" style="display:none;">
+    <aside class="panel panel-left">
+        <h2>🌍 Язык и Музыка</h2>
+        <label>Язык интерфейса</label>
+        <select id="conf-lang" onchange="liveUpdate(true)">
+            <option value="en" selected>English</option>
+            <option value="ru">Русский</option>
+            <option value="de">Deutsch</option>
+            <option value="fr">Français</option>
+            <option value="it">Italiano</option>
+            <option value="cn">中文</option>
+        </select>
+
+        <label>Фоновая музыка (URL)</label>
+        <input type="text" id="conf-bgMusic" placeholder="https://ссылка-на-мп3" oninput="liveUpdate(true)">
+
+        <h2>🖼️ Визуал и Герой</h2>
+        <label>Фон (URL)</label>
+        <input type="text" id="conf-bg" value="https://i.imgur.com/Fni5LJQ.png" oninput="liveUpdate(false)">
+        
+        <label>Волк (URL)</label>
+        <input type="text" id="conf-wolf" value="https://i.imgur.com/vHqY7p6.png" oninput="liveUpdate(false)">
+        
+        <div class="pos-grid">
+            <div><label>Размер Волка (%)</label><input type="number" id="conf-wolfSize" value="60" oninput="liveUpdate(false)"></div>
+            <div><label>Позиция Y (%)</label><input type="number" id="conf-wolfY" value="50" oninput="liveUpdate(false)"></div>
+            <div><label>Амплитуда X (%)</label><input type="number" id="conf-wolfAmpX" value="25" oninput="liveUpdate(false)"></div>
+            <div><label>Амплитуда Y (%)</label><input type="number" id="conf-wolfAmpY" value="20" oninput="liveUpdate(false)"></div>
+        </div>
+
+        <h2>🥚 Яйца: Картинка и Спавн</h2>
+        <label>URL Предмета (Яйцо)</label>
+        <input type="text" id="conf-egg" value="data:image/svg+xml;charset=UTF-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 130'%3E%3Cpath d='M50 5C25 5 5 45 5 80c0 25 20 45 45 45s45-20 45-45C95 45 75 5 50 5z' fill='%23FFF4E6' stroke='%23D3B899' stroke-width='3'/%3E%3C/svg%3E" oninput="liveUpdate(false)">
+         
+        <label>Слой предмета (Z-Index)</label>
+        <select id="conf-eggZ" onchange="liveUpdate(false)">
+            <option value="20">Поверх героя (Спереди)</option>
+            <option value="5">Позади героя (Сзади)</option>
+        </select>
+
+        <div class="pos-grid">
+            <div><label>Размер предмета (px)</label><input type="number" id="conf-eggSize" value="45" oninput="liveUpdate(false)"></div>
+            <div><label>Вращение (град)</label><input type="number" id="conf-eggAngle" value="0" oninput="liveUpdate(false)"></div>
+        </div>
+        
+        <label style="color: var(--primary);">📍 Появление (Старт)</label>
+        <div class="pos-grid-3">
+            <div><label>Верх Y (%)</label><input type="number" id="conf-eggTopY" value="15" oninput="liveUpdate(false)"></div>
+            <div><label>Низ Y (%)</label><input type="number" id="conf-eggBottomY" value="55" oninput="liveUpdate(false)"></div>
+            <div><label>Отступ X (%)</label><input type="number" id="conf-eggX" value="8" oninput="liveUpdate(false)"></div>
+        </div>
+
+        <label style="color: var(--accent);">🎯 Исчезновение (Конец)</label>
+        <div class="pos-grid-3">
+            <div><label>Верх Y (%)</label><input type="number" id="conf-eggFinalTopY" value="35" oninput="liveUpdate(false)"></div>
+            <div><label>Низ Y (%)</label><input type="number" id="conf-eggFinalBottomY" value="60" oninput="liveUpdate(false)"></div>
+            <div><label>Отступ X (%)</label><input type="number" id="conf-eggFinalX" value="38" oninput="liveUpdate(false)"></div>
+        </div>
+
+        <h2>🏗️ Перила (Жердочки)</h2>
+        <label>URL Картинки (Оставь пустым для авто-дизайна)</label>
+        <input type="text" id="conf-rail" value="" placeholder="https://..." oninput="liveUpdate(false)">
+        <div class="pos-grid">
+            <div><label>Ширина (%)</label><input type="number" id="conf-railW" value="30" oninput="liveUpdate(false)"></div>
+            <div><label>Высота (px)</label><input type="number" id="conf-railH" value="15" oninput="liveUpdate(false)"></div>
+            <div><label>Угол наклона (°)</label><input type="number" id="conf-railAngle" value="15" oninput="liveUpdate(false)"></div>
+            <div><label>Отступ X (%)</label><input type="number" id="conf-railX" value="-2" oninput="liveUpdate(false)"></div>
+            <div><label>Верхние Y (%)</label><input type="number" id="conf-railTopY" value="18" oninput="liveUpdate(false)"></div>
+            <div><label>Нижние Y (%)</label><input type="number" id="conf-railBottomY" value="58" oninput="liveUpdate(false)"></div>
+        </div>
+
+        <h2>🎮 Кнопки Управления</h2>
+        <label>Цвет кнопок</label>
+        <input type="color" id="conf-btnBg" value="#323232" oninput="liveUpdate(false)">
+
+        <div class="pos-grid">
+            <div><label>Верх Y (%)</label><input type="number" id="conf-btnUpY" value="20" oninput="liveUpdate(false)"></div>
+            <div><label>Верх X (%)</label><input type="number" id="conf-btnUpX" value="3" oninput="liveUpdate(false)"></div>
+            <div><label>Низ Y (%)</label><input type="number" id="conf-btnDownY" value="20" oninput="liveUpdate(false)"></div>
+            <div><label>Низ X (%)</label><input type="number" id="conf-btnDownX" value="3" oninput="liveUpdate(false)"></div>
+        </div>
+
+        <h2>🎵 Доп. звуки эффектов (URL)</h2>
+        <label style="color: var(--accent);">Звук Успеха (URL)</label>
+        <input type="text" id="conf-sndSuccess" value="https://www.soundjay.com/buttons/button-3.mp3" oninput="liveUpdate(true)">
+        
+        <label style="color: var(--primary);">Звук Ошибки (URL)</label>
+        <input type="text" id="conf-sndMiss" value="https://www.soundjay.com/buttons/beep-10.mp3" oninput="liveUpdate(true)">
+    </aside>
+
+    <main class="panel panel-center">
+        <div style="width: 100%; display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+            <h2 style="margin: 0; border: none;">📺 Предпросмотр (Drag&Drop кнопок)</h2>
+            <div style="display: flex; gap: 8px;">
+                <button id="btn-mode-design" class="mode-btn active-design" onclick="setPreviewMode('design')">🛠 Дизайн</button>
+                <button id="btn-mode-play" class="mode-btn inactive" onclick="setPreviewMode('play')">▶️ Играть</button>
+            </div>
+        </div>
+        <div id="preview-container">
+            <iframe id="game-preview" allow="autoplay; fullscreen"></iframe>
+        </div>
+       
+        <div class="code-box">
+            <label style="color: var(--primary); font-size: 14px;">Код iFrame для Genially (Готов к копированию):</label>
+            <textarea id="iframe-code" readonly></textarea>
+            <button style="width:100%; margin-top:5px; font-size: 16px; padding: 12px;" onclick="copyIframe()">📋 Копировать код iFrame</button>
+            <button style="width:100%; margin-top:5px; font-size: 16px; padding: 12px; background: #4D96A9;" onclick="downloadEditorHTML()">💾 Скачать HTML игру (ИЗ РЕДАКТОРА)</button>
+        </div>
+    </main>
+
+    <aside class="panel panel-right">
+        <h2>📝 Тексты (Меню)</h2>
+        <label>Заголовок:</label>
+        <input type="text" id="conf-title" value="Help the Wolf catch the eggs!" oninput="liveUpdate(true)">
+        <label>Инструкция:</label>
+        <input type="text" id="conf-instr" value="Use the buttons to catch!" oninput="liveUpdate(true)">
+
+        <h2>🎁 Награда в конце</h2>
+        <label>Картинка награды (URL или Эмодзи)</label>
+        <input type="text" id="conf-award" value="🏆" oninput="liveUpdate(true)">
+        <div class="hot-awards">
+            <button class="award-btn" onclick="setAward('🏆')">🏆</button>
+            <button class="award-btn" onclick="setAward('⭐')">⭐</button>
+            <button class="award-btn" onclick="setAward('🥇')">🥇</button>
+            <button class="award-btn" onclick="setAward('🎁')">🎁</button>
+            <button class="award-btn" onclick="setAward('💎')">💎</button>
+        </div>
+
+        <h2>🏆 Экран Фидбека</h2>
+        <div style="background: #FFF3E0; padding: 10px; border-radius: 8px; border: 2px solid var(--secondary); margin-bottom: 15px;">
+            <label>Мотивационный слоган:</label>
+            <input type="text" id="conf-fbSlogan" value="Great job!" oninput="liveUpdate(true)">
+            
+            <div class="pos-grid" style="margin-top: 10px;">
+                <div style="grid-column: span 2;">
+                    <label>Шрифт текста</label>
+                    <select id="conf-fbFont" oninput="liveUpdate(false)">
+                        <option value="'Fredoka', sans-serif">Fredoka</option>
+                        <option value="Arial, sans-serif">Arial</option>
+                        <option value="'Courier New', monospace">Courier New</option>
+                        <option value="'Comic Sans MS', cursive">Comic Sans MS</option>
+                        <option value="Georgia, serif">Georgia</option>
+                    </select>
+                </div>
+                <div><label>Размер (px)</label><input type="number" id="conf-fbFontSize" value="26" oninput="liveUpdate(false)"></div>
+                <div><label>Цвет</label><input type="color" id="conf-fbColor" value="#4D96A9" oninput="liveUpdate(false)"></div>
+            </div>
+        </div>
+
+        <h2>🎨 Дизайн шрифтов</h2>
+        <div style="background: #E8F5E9; padding: 10px; border-radius: 8px; border: 2px solid var(--accent); margin-bottom: 15px;">
+            <label style="color: var(--accent); font-size: 14px; margin-top:0;"><b>Текст вопроса:</b></label>
+            <div class="pos-grid" style="margin-bottom: 10px;">
+                <div style="grid-column: span 2;">
+                    <label>Шрифт</label>
+                    <select id="conf-taskFont" oninput="liveUpdate(false)">
+                        <option value="'Fredoka', sans-serif">Fredoka</option>
+                        <option value="Arial, sans-serif">Arial</option>
+                        <option value="'Courier New', monospace">Courier New</option>
+                        <option value="'Comic Sans MS', cursive">Comic Sans MS</option>
+                        <option value="Georgia, serif">Georgia</option>
+                    </select>
+                </div>
+                <div><label>Размер (px)</label><input type="number" id="conf-taskFontSize" value="28" oninput="liveUpdate(false)"></div>
+                <div><label>Цвет</label><input type="color" id="conf-taskColor" value="#333333" oninput="liveUpdate(false)"></div>
+            </div>
+
+            <label style="color: var(--primary); font-size: 14px;"><b>Текст ответов (кнопки):</b></label>
+            <div class="pos-grid">
+                <div style="grid-column: span 2;">
+                    <label>Шрифт</label>
+                    <select id="conf-eggFont" oninput="liveUpdate(false)">
+                        <option value="'Fredoka', sans-serif">Fredoka</option>
+                        <option value="Arial, sans-serif">Arial</option>
+                        <option value="'Courier New', monospace">Courier New</option>
+                        <option value="'Comic Sans MS', cursive">Comic Sans MS</option>
+                        <option value="Georgia, serif">Georgia</option>
+                    </select>
+                </div>
+                <div><label>Размер (px)</label><input type="number" id="conf-eggFontSize" value="20" oninput="liveUpdate(false)"></div>
+                <div><label>Цвет</label><input type="color" id="conf-eggColor" value="#ffffff" oninput="liveUpdate(false)"></div>
+            </div>
+        </div>
+
+        <h2>📊 Счет и Таймер</h2>
+        <div class="pos-grid" style="margin-bottom: 15px; background: #f0f8ff; border: 2px solid #87CEFA;">
+            <div style="grid-column: span 2;">
+                <label>Шрифт</label>
+                <select id="conf-uiFont" oninput="liveUpdate(false)">
+                    <option value="'Fredoka', sans-serif">Fredoka</option>
+                    <option value="Arial, sans-serif">Arial</option>
+                    <option value="'Courier New', monospace">Courier New</option>
+                    <option value="'Comic Sans MS', cursive">Comic Sans MS</option>
+                    <option value="Georgia, serif">Georgia</option>
+                </select>
+            </div>
+            <div><label>Размер (px)</label><input type="number" id="conf-uiFontSize" value="20" oninput="liveUpdate(false)"></div>
+            <div><label>Цвет текста</label><input type="color" id="conf-uiColor" value="#333333" oninput="liveUpdate(false)"></div>
+            <div><label>Отступ сверху Y (%)</label><input type="number" id="conf-uiY" value="3" oninput="liveUpdate(false)"></div>
+            <div>
+                <label>Положение X</label>
+                <select id="conf-uiAlign" oninput="liveUpdate(false)">
+                    <option value="center">По центру</option>
+                    <option value="flex-start">Слева</option>
+                    <option value="flex-end">Справа</option>
+                    <option value="space-between">По краям</option>
+                </select>
+            </div>
+        </div>
+
+        <h2>⏱️ Настройки игры</h2>
+        <div class="pos-grid">
+            <div><label>Время (сек)</label><input type="number" id="conf-timer" value="60" oninput="liveUpdate(true)"></div>
+            <div><label>Скорость (мс)</label><input type="number" id="conf-speed" value="2500" oninput="liveUpdate(true)"></div>
+        </div>
+
+        <div style="display:flex; flex-direction:column; gap:10px; margin: 15px 0; background: #E8F5E9; padding: 12px; border-radius: 10px; border: 2px solid var(--accent);">
+            <div style="display:flex; align-items:center; gap:8px;">
+                <input type="checkbox" id="conf-teacherMode" style="width:20px; height:20px; cursor:pointer;" checked onchange="liveUpdate(true)">
+                <label style="margin:0; font-size: 14px; font-weight:bold; cursor:pointer; color: var(--accent);" for="conf-teacherMode">Режим Учителя (Вопросы)</label>
+            </div>
+            
+            <div style="display:flex; align-items:center; gap:8px; margin-left: 5px;">
+                <input type="checkbox" id="conf-qRandom" style="width:16px; height:16px; cursor:pointer;" checked onchange="liveUpdate(true)">
+                <label style="margin:0; font-size: 13px; cursor:pointer;" for="conf-qRandom">Случайный порядок</label>
+            </div>
+            
+            <div style="display:flex; align-items:center; gap:8px; margin-left: 5px;">
+                <input type="checkbox" id="conf-qRepeat" style="width:16px; height:16px; cursor:pointer;" checked onchange="liveUpdate(true)">
+                <label style="margin:0; font-size: 13px; cursor:pointer;" for="conf-qRepeat">Повторять вопросы</label>
+            </div>
+
+            <div style="display:flex; align-items:center; justify-content: space-between; gap:8px; margin-left: 5px; margin-top: 5px;">
+                <div style="display:flex; align-items:center; gap:8px;">
+                    <input type="checkbox" id="conf-inGameInput" style="width:16px; height:16px; cursor:pointer;" checked onchange="liveUpdate(true)">
+                    <label style="margin:0; font-size: 13px; font-weight:bold; color:var(--primary); cursor:pointer;" for="conf-inGameInput">Ввод заданий в игре</label>
+                </div>
+                <input type="text" id="conf-btnTaskEmoji" value="📝" style="width: 40px; border-radius: 5px; text-align: center; border: 1px solid #ccc; font-size: 14px; padding: 4px;" oninput="liveUpdate(true)" title="Эмодзи для кнопки ввода заданий">
+            </div>
+            
+            <div style="display:flex; align-items:center; justify-content: space-between; gap:8px; margin-left: 5px; margin-top: 5px;">
+                <div style="display:flex; align-items:center; gap:8px;">
+                    <input type="checkbox" id="conf-allowDownload" style="width:16px; height:16px; cursor:pointer;" checked onchange="liveUpdate(true)">
+                    <label style="margin:0; font-size: 13px; font-weight:bold; color:#FF9800; cursor:pointer;" for="conf-allowDownload">Скачивание HTML в игре</label>
+                </div>
+                <input type="text" id="conf-btnDownloadEmoji" value="💾" style="width: 40px; border-radius: 5px; text-align: center; border: 1px solid #ccc; font-size: 14px; padding: 4px;" oninput="liveUpdate(true)" title="Эмодзи для кнопки скачивания">
+            </div>
+        </div>
+
+        <label>Время на ответ (сек):</label>
+        <input type="number" id="conf-qTimer" value="10" oninput="liveUpdate(true)">
+
+        <label>Вопросы (каждый с новой строки):</label>
+        <textarea id="conf-tasks" style="min-height:120px;" oninput="liveUpdate(true)">2 + 2 = ?&#10;(a + b)² = ?&#10;"Hamlet" author?</textarea>
+        
+        <label style="color: var(--accent);">Верные ответы (строго по порядку):</label>
+        <textarea id="conf-correct" style="min-height:90px; border-color: var(--accent);" oninput="liveUpdate(true)">4&#10;a²+2ab+b²&#10;Shakespeare</textarea>
+        
+        <label style="color: var(--primary);">Неверные (через запятую):</label>
+        <textarea id="conf-wrong" style="min-height:90px; border-color: var(--primary);" oninput="liveUpdate(true)">3,5&#10;a²+b², a-b&#10;Marlowe, Goethe</textarea>
+    </aside>
+</div>
+
+<script>
+    // --- СИСТЕМА АВТОРИЗАЦИИ ЧЕРЕЗ GOOGLE SHEETS ---
+    const CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vTJj9_xz1loeFbepZV6p3dQNwXQ5pIlgBJpupXDuK2izn7FHtYqc1I_tND1p1A-MV3WjxxE1j3L6zbd/pub?output=csv";
+    const AUTH_KEY = "wolf_editor_admin_auth";
+
+    async function verifyEmail(email) {
+        try {
+            // Добавляем timestamp, чтобы обходить кэш браузера при чтении новых почт
+            const response = await fetch(CSV_URL + "&cb=" + new Date().getTime());
+            if (!response.ok) return false;
+            const text = await response.text();
+            
+            // Парсим почты, убираем пробелы, кавычки и приводим к нижнему регистру
+            const allowedEmails = text.split('\n')
+                .map(line => line.replace(/['"\r]/g, '').trim().toLowerCase())
+                .filter(line => line.length > 0);
+                
+            return allowedEmails.includes(email.toLowerCase());
+        } catch (error) {
+            console.error("Ошибка проверки базы данных:", error);
+            return false; 
+        }
+    }
+
+    async function attemptEditorLogin() {
+        const emailInput = document.getElementById('editor-email');
+        const email = emailInput.value.trim().toLowerCase();
+        const errorDiv = document.getElementById('login-error');
+        const spinner = document.getElementById('login-spinner');
+        const btn = document.querySelector('.login-box button');
+
+        if (!email) return;
+
+        // Показываем загрузку
+        errorDiv.style.display = 'none';
+        spinner.style.display = 'block';
+        btn.style.display = 'none';
+        emailInput.disabled = true;
+
+        const isValid = await verifyEmail(email);
+
+        if (isValid) {
+            // Успех
+            localStorage.setItem(AUTH_KEY, email);
+            grantAccess();
+        } else {
+            // Ошибка
+            errorDiv.innerText = "Доступ запрещен. Проверьте Email.";
+            errorDiv.style.display = 'block';
+            spinner.style.display = 'none';
+            btn.style.display = 'block';
+            emailInput.disabled = false;
+            emailInput.focus();
+        }
+    }
+
+    function grantAccess() {
+        document.getElementById('editor-login-overlay').style.display = 'none';
+        document.getElementById('app-header').style.display = 'flex';
+        document.getElementById('app-workspace').style.display = 'flex';
+        fullReload(); // Перезапускаем iframe, чтобы он корректно отобразился
+    }
+
+    window.onload = async () => {
+        const savedEmail = localStorage.getItem(AUTH_KEY);
+        if (savedEmail) {
+            // Проверка сохраненной сессии
+            document.getElementById('editor-email').style.display = 'none';
+            document.querySelector('.login-box button').style.display = 'none';
+            document.querySelector('.login-box p').innerText = "Подключение к базе...";
+            document.getElementById('login-spinner').style.display = 'block';
+            
+            const isValid = await verifyEmail(savedEmail);
+            if (isValid) {
+                grantAccess();
+            } else {
+                // Если почту удалили из таблицы - выкидываем
+                localStorage.removeItem(AUTH_KEY);
+                document.getElementById('editor-email').style.display = 'block';
+                document.querySelector('.login-box button').style.display = 'block';
+                document.querySelector('.login-box p').innerText = "Введите ваш Email для доступа к редактору";
+                document.getElementById('login-spinner').style.display = 'none';
+                document.getElementById('editor-email').disabled = false;
+                
+                const errEl = document.getElementById('login-error');
+                errEl.innerText = "Доступ отозван. Введите разрешенный Email.";
+                errEl.style.display = 'block';
+            }
+        }
+    };
+    // ---------------------------------------------
+
+    let previewMode = 'design';
+
+    function setPreviewMode(mode) {
+        previewMode = mode;
+        const dBtn = document.getElementById('btn-mode-design');
+        const pBtn = document.getElementById('btn-mode-play');
+
+        if (mode === 'design') {
+            dBtn.className = 'mode-btn active-design';
+            pBtn.className = 'mode-btn inactive';
+        } else {
+            dBtn.className = 'mode-btn inactive';
+            pBtn.className = 'mode-btn active-play';
+        }
+        fullReload();
+    }
+
+    function setAward(val) {
+        document.getElementById('conf-award').value = val;
+        liveUpdate(true);
+    }
+
+    function getGameConfig() {
+        return {
+            lang: document.getElementById('conf-lang').value,
+            bgMusic: document.getElementById('conf-bgMusic').value,
+            bg: document.getElementById('conf-bg').value,
+            wolf: document.getElementById('conf-wolf').value,
+            wolfSize: document.getElementById('conf-wolfSize').value,
+            wolfY: document.getElementById('conf-wolfY').value,
+            wolfAmpX: document.getElementById('conf-wolfAmpX').value,
+            wolfAmpY: document.getElementById('conf-wolfAmpY').value,
+            
+            egg: document.getElementById('conf-egg').value,
+            eggSize: document.getElementById('conf-eggSize').value,
+            eggAngle: document.getElementById('conf-eggAngle').value,
+            eggZ: document.getElementById('conf-eggZ').value,
+            
+            eggTopY: document.getElementById('conf-eggTopY').value,
+            eggBottomY: document.getElementById('conf-eggBottomY').value,
+            eggX: document.getElementById('conf-eggX').value,
+            
+            eggFinalTopY: document.getElementById('conf-eggFinalTopY').value,
+            eggFinalBottomY: document.getElementById('conf-eggFinalBottomY').value,
+            eggFinalX: document.getElementById('conf-eggFinalX').value,
+            
+            rail: document.getElementById('conf-rail').value,
+            railW: document.getElementById('conf-railW').value,
+            railH: document.getElementById('conf-railH').value,
+            railAngle: document.getElementById('conf-railAngle').value,
+            railTopY: document.getElementById('conf-railTopY').value,
+            railBottomY: document.getElementById('conf-railBottomY').value,
+            railX: document.getElementById('conf-railX').value,
+            
+            fbFont: document.getElementById('conf-fbFont').value,
+            fbFontSize: document.getElementById('conf-fbFontSize').value,
+            fbColor: document.getElementById('conf-fbColor').value,
+            fbSlogan: document.getElementById('conf-fbSlogan').value,
+
+            taskFont: document.getElementById('conf-taskFont').value,
+            taskFontSize: document.getElementById('conf-taskFontSize').value,
+            taskColor: document.getElementById('conf-taskColor').value,
+            eggFont: document.getElementById('conf-eggFont').value,
+            eggFontSize: document.getElementById('conf-eggFontSize').value,
+            eggColor: document.getElementById('conf-eggColor').value,
+
+            uiFont: document.getElementById('conf-uiFont').value,
+            uiFontSize: document.getElementById('conf-uiFontSize').value,
+            uiColor: document.getElementById('conf-uiColor').value,
+            uiY: document.getElementById('conf-uiY').value,
+            uiAlign: document.getElementById('conf-uiAlign').value,
+
+            timer: document.getElementById('conf-timer').value,
+            qTimer: document.getElementById('conf-qTimer').value,
+            speed: document.getElementById('conf-speed').value,
+            btnBg: document.getElementById('conf-btnBg').value,
+            btnUpY: document.getElementById('conf-btnUpY').value,
+            btnUpX: document.getElementById('conf-btnUpX').value,
+            btnDownY: document.getElementById('conf-btnDownY').value,
+            btnDownX: document.getElementById('conf-btnDownX').value,
+            title: document.getElementById('conf-title').value,
+            instr: document.getElementById('conf-instr').value,
+            award: document.getElementById('conf-award').value,
+            
+            teacher: document.getElementById('conf-teacherMode').checked,
+            qRandom: document.getElementById('conf-qRandom').checked,
+            qRepeat: document.getElementById('conf-qRepeat').checked,
+            inGameInput: document.getElementById('conf-inGameInput').checked,
+            allowDownload: document.getElementById('conf-allowDownload').checked,
+            btnTaskEmoji: document.getElementById('conf-btnTaskEmoji').value,
+            btnDownloadEmoji: document.getElementById('conf-btnDownloadEmoji').value,
+            
+            tasks: document.getElementById('conf-tasks').value.split('\n').filter(t => t.trim() !== ''),
+            correct: document.getElementById('conf-correct').value.split('\n').filter(t => t.trim() !== ''),
+            wrong: document.getElementById('conf-wrong').value.split('\n').filter(t => t.trim() !== ''),
+            sndSuccess: document.getElementById('conf-sndSuccess').value,
+            sndMiss: document.getElementById('conf-sndMiss').value
+        };
+    }
+
+    function generateGameHTML(c, isEditorDesignMode = false) {
+        const dictionary = {
+            ru: { start: "СТАРТ", easy: "ЛЕГКО", hard: "СЛОЖНО", score: "СЧЕТ", time: "ВРЕМЯ", end: "ИГРА ОКОНЧЕНА!", miss: "ОШИБОК", again: "🔄 ИГРАТЬ СНОВА" },
+            en: { start: "START", easy: "EASY", hard: "HARD", score: "SCORE", time: "TIME", end: "GAME OVER!", miss: "MISSES", again: "🔄 RETRY" },
+            de: { start: "START", easy: "EINFACH", hard: "SCHWER", score: "PUNKTE", time: "ZEIT", end: "SPIEL ENDE!", miss: "FEHLER", again: "🔄 WIEDERHOLEN" },
+            fr: { start: "COMMENCER", easy: "FACILE", hard: "DIFFICILE", score: "SCORE", time: "TEMPS", end: "TERMINÉ!", miss: "ERREURS", again: "🔄 REJOUER" },
+            it: { start: "INIZIA", easy: "FACILE", hard: "DIFFICILE", score: "PUNTI", time: "TEMPO", end: "FINITO!", miss: "ERRORI", again: "🔄 RIPROVA" },
+            cn: { start: "开始", easy: "简单", hard: "困难", score: "分数", time: "时间", end: "游戏结束!", miss: "错误", again: "🔄 再来一次" }
+        };
+        const lang = dictionary[c.lang] || dictionary.en;
+
+        const expTitle = (c.lang === 'ru') ? "💾 Экспорт кода" : "💾 Code Export";
+        const expMsg = (c.lang === 'ru') ? "Если скачивание не началось автоматически (из-за ограничений Genially), скопируйте этот код и сохраните его в блокноте как файл .html" : "If the download didn't start automatically (e.g. iframe restrictions), copy this code and save it as an .html file.";
+        const expCopy = (c.lang === 'ru') ? "📋 Копировать код" : "📋 Copy Code";
+        const expClose = (c.lang === 'ru') ? "❌ Закрыть" : "❌ Close";
+        const expCopied = (c.lang === 'ru') ? "Код скопирован!" : "Code copied!";
+
+        const startScreenStyle = isEditorDesignMode ? 'display: none !important;' : '';
+        const topUiStyle = isEditorDesignMode ? 'display: flex !important;' : 'display: none;';
+
+        return `<!DOCTYPE html>
+<html lang="${c.lang}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="referrer" content="no-referrer">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: url('${c.bg}');
+            --wolf-img: url('${c.wolf}');
+            --wolf-size: ${c.wolfSize}%;
+            --wolf-y: ${c.wolfY}%;
+            --egg-size: ${c.eggSize}px;
+            --egg-z: ${c.eggZ};
+            --btn-bg: ${c.btnBg};
+            --btn-up-y: ${c.btnUpY}%;
+            --btn-up-x: ${c.btnUpX}%;
+            --btn-down-y: ${c.btnDownY}%;
+            --btn-down-x: ${c.btnDownX}%;
+            --rail-img: ${c.rail ? `url('${c.rail}')` : 'none'};
+            --rail-w: ${c.railW}%;
+            --rail-h: ${c.railH}px;
+            --rail-angle: ${c.railAngle}deg;
+            --rail-top-y: ${c.railTopY}%;
+            --rail-bot-y: ${c.railBottomY}%;
+            --rail-x: ${c.railX}%;
+            
+            --q-font: ${c.taskFont};
+            --q-size: ${c.taskFontSize}px;
+            --q-color: ${c.taskColor};
+            --a-font: ${c.eggFont};
+            --a-size: ${c.eggFontSize}px;
+            --a-color: ${c.eggColor};
+            
+            --fb-font: ${c.fbFont};
+            --fb-size: ${c.fbFontSize}px;
+            --fb-color: ${c.fbColor};
+            
+            --ui-font: ${c.uiFont};
+            --ui-size: ${c.uiFontSize}px;
+            --ui-color: ${c.uiColor};
+            --ui-y: ${c.uiY}%;
+            --ui-align: ${c.uiAlign};
+
+            --egg-top-y: ${c.eggTopY}%;
+            --egg-bot-y: ${c.eggBottomY}%;
+            --egg-x: ${c.eggX}%;
+            --egg-angle: ${c.eggAngle}deg;
+            
+            --egg-final-top-y: ${c.eggFinalTopY}%;
+            --egg-final-bot-y: ${c.eggFinalBottomY}%;
+            --egg-final-x: ${c.eggFinalX}%;
+        }
+        
+        body, html { 
+            margin:0;
+            padding:0; width:100%; height:100%; overflow:hidden; 
+            font-family:'Fredoka', sans-serif; user-select: none; touch-action: none; 
+            position: fixed; top: 0; left: 0; 
+            background-color: #111; display: flex;
+            align-items: center; justify-content: center;
+        }
+        
+        #game-area { 
+            position: relative;
+            width: 100vw; height: 56.25vw; 
+            max-height: 100vh; max-width: calc(100vh * (16 / 9)); 
+            background: var(--bg) center/100% 100% no-repeat;
+            box-shadow: 0 0 20px rgba(0,0,0,0.8); overflow: hidden;
+        }
+        
+        .rail { position: absolute;
+            width: var(--rail-w); height: var(--rail-h); background-image: var(--rail-img); background-size: 100% 100%; background-color: #A0522D; border: 3px solid #5C3317; border-radius: 10px;
+            box-shadow: inset 0 -3px 0 rgba(0,0,0,0.2), 0 5px 10px rgba(0,0,0,0.4); z-index: 4;
+        }
+        .rail-tl { top: var(--rail-top-y); left: var(--rail-x); transform: rotate(var(--rail-angle)); transform-origin: left center;
+        }
+        .rail-tr { top: var(--rail-top-y); right: var(--rail-x); transform: rotate(calc(-1 * var(--rail-angle)));
+            transform-origin: right center; }
+        .rail-bl { top: var(--rail-bot-y); left: var(--rail-x); transform: rotate(var(--rail-angle));
+            transform-origin: left center; }
+        .rail-br { top: var(--rail-bot-y); right: var(--rail-x);
+            transform: rotate(calc(-1 * var(--rail-angle))); transform-origin: right center; }
+
+        .wolf-container { position:absolute; width:var(--wolf-size); left:50%;
+            top:var(--wolf-y); transform:translate(-50%,-50%); transition: all 0.15s ease-out; z-index:10; }
+        .wolf-img { width:100%;
+            filter: drop-shadow(0 8px 16px rgba(0,0,0,0.3)); transition: transform 0.1s; }
+        .mirror { transform: scaleX(-1);
+        }
+
+        .egg { position:absolute; width:var(--egg-size); z-index:var(--egg-z); filter: drop-shadow(0 4px 8px rgba(0,0,0,0.3));
+            transition: transform linear; }
+        
+        .ghost-egg { position: absolute;
+            width: var(--egg-size); opacity: 0.5; pointer-events: none; z-index: calc(var(--egg-z) - 5); border-radius: 50%;
+            box-shadow: 0 0 10px 4px rgba(255, 107, 157, 0.8); border: 2px dashed #FF6B9D; transform: rotate(var(--egg-angle));
+            transition: top 0.2s, left 0.2s, right 0.2s, width 0.2s, transform 0.2s;
+        }
+        .end-ghost { border: 2px dashed #6BCB77 !important; opacity: 0.3 !important;
+            box-shadow: 0 0 10px 4px rgba(107, 203, 119, 0.8); }
+
+        .ctrl { position:absolute;
+            width:70px; height:70px; background:var(--btn-bg); border:3px solid #fff; border-radius:50%; cursor:pointer; z-index:100; color:white; display:flex; align-items:center; justify-content:center; font-size:26px; font-weight:bold; box-shadow: 0 5px 15px rgba(0,0,0,0.4);
+            touch-action: none; user-select: none; transition: 0.1s; }
+        .ctrl:active { transform: scale(0.95);
+        }
+
+        .btn-tl { top: var(--btn-up-y); left: var(--btn-up-x);
+        }
+        .btn-tr { top: var(--btn-up-y); right: var(--btn-up-x);
+        }
+        .btn-bl { bottom: var(--btn-down-y); left: var(--btn-down-x);
+        }
+        .btn-br { bottom: var(--btn-down-y); right: var(--btn-down-x);
+        }
+
+        #top-ui { position:absolute; top:var(--ui-y); left: 0; width:100%; display:flex; justify-content:var(--ui-align); gap: 20px; z-index:100;
+            pointer-events: none; padding: 0 20px; box-sizing: border-box; }
+        .stat-badge { background:rgba(255,255,255,0.95); padding:10px 20px;
+            border-radius:15px; border:3px solid #FF6B9D; font-weight:700; font-size:var(--ui-size); font-family:var(--ui-font); color: var(--ui-color); box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+        }
+        
+        #miss-sign { position:absolute; top:50%;
+            left:50%; transform:translate(-50%,-50%); font-size:100px; color:red; display:none; z-index:2000; text-shadow: 2px 2px 10px black;
+        }
+
+        .overlay { position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.8); display:flex; align-items:center; justify-content:center; z-index:1000;
+            color:white; text-align:center; flex-direction: column; }
+        
+        .menu-card { background:rgba(255,255,255,0.95);
+            color:#333; padding:35px; border-radius:25px; border:6px solid #FF6B9D; max-width:500px; width:90%; box-shadow: 0 15px 40px rgba(0,0,0,0.6); max-height: 90vh; overflow-y: auto; position: relative;
+        }
+        
+        .big-btn { width:100%; padding:18px;
+            background:linear-gradient(135deg, #6BCB77 0%, #4D96A9 100%); color:white; border:none; border-radius:15px; font-size:22px; font-weight:bold; cursor:pointer; margin-top: 15px; box-shadow: 0 6px 12px rgba(0,0,0,0.3); transition: 0.2s;
+        }
+        .big-btn:hover { transform: translateY(-2px);
+        }
+
+        .subtle-btn { background:none; border:none; font-size:26px; cursor:pointer; opacity:0.3; transition:opacity 0.3s, transform 0.2s;
+            padding: 5px; outline:none; }
+        .subtle-btn:hover { opacity:1; transform: scale(1.1);
+            text-shadow: 0 0 10px rgba(255,255,255,0.8); }
+        .admin-panel { position: absolute; top: 15px;
+            right: 15px; display: flex; gap: 8px; z-index: 2000; }
+        
+        #countdown { font-size: 140px;
+            color: #FFD93D; text-shadow: 0 0 30px #FF6B9D; display:none; font-weight: 900;
+        }
+        
+        #q-text { font-size: var(--q-size);
+            font-family: var(--q-font); color: var(--q-color); margin-bottom: 25px; line-height: 1.3; white-space: pre-wrap; word-wrap: break-word; overflow-wrap: break-word;
+        }
+
+        .ans-btn { background: #6BCB77; border: none; padding: 15px 18px; border-radius: 12px;
+            color: var(--a-color); font-size: var(--a-size); font-family: var(--a-font); font-weight: bold; width: 100%; margin-bottom: 12px; cursor: pointer; transition: 0.2s;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2); white-space: normal; word-wrap: break-word; overflow-wrap: break-word; line-height: 1.2; height: auto; min-height: 50px;
+        }
+        .ans-btn:hover { transform: scale(1.02);
+        }
+
+        .stats-grid { display:grid; grid-template-columns: 1fr 1fr; gap:10px; margin: 15px 0; font-size: 16px;
+            text-align:left; font-weight: 600;}
+        
+        #fb-slogan { font-family: var(--fb-font);
+            font-size: var(--fb-size); color: var(--fb-color); margin-top: 15px; margin-bottom: 10px; font-weight: bold; text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <div id="game-area">
+        <div id="top-ui" style="${topUiStyle}">
+            <div class="stat-badge">${lang.score}: <span id="score-val">0</span></div>
+            <div class="stat-badge">${lang.time}: <span id="timer-val">${c.timer}</span></div>
+        </div>
+        
+        <div class="rail rail-tl"></div>
+        <div class="rail rail-tr"></div>
+        <div class="rail rail-bl"></div>
+        <div class="rail rail-br"></div>
+
+        <div class="wolf-container" id="wolf">
+            <img src="${c.wolf}" class="wolf-img" id="wolf-sprite">
+        </div>
+
+        ${isEditorDesignMode ?
+        `
+            <img src="${c.egg}" class="ghost-egg" style="top: var(--egg-top-y); left: var(--egg-x);">
+            <img src="${c.egg}" class="ghost-egg" style="top: var(--egg-top-y); right: var(--egg-x);">
+            <img src="${c.egg}" class="ghost-egg" style="top: var(--egg-bot-y); left: var(--egg-x);">
+            <img src="${c.egg}" class="ghost-egg" style="top: var(--egg-bot-y); right: var(--egg-x);">
+            
+            <img src="${c.egg}" class="ghost-egg end-ghost" style="top: var(--egg-final-top-y); left: var(--egg-final-x);">
+            <img src="${c.egg}" class="ghost-egg end-ghost" style="top: var(--egg-final-top-y); right: var(--egg-final-x);">
+            <img src="${c.egg}" class="ghost-egg end-ghost" style="top: var(--egg-final-bot-y); left: var(--egg-final-x);">
+            <img src="${c.egg}" class="ghost-egg end-ghost" style="top: var(--egg-final-bot-y); right: var(--egg-final-x);">
+        ` : ''}
+
+        <div class="ctrl btn-tl" onmousedown="move('tl')" ontouchstart="move('tl')">↖</div>
+        <div class="ctrl btn-tr" onmousedown="move('tr')" ontouchstart="move('tr')">↗</div>
+        <div class="ctrl btn-bl" onmousedown="move('bl')" ontouchstart="move('bl')">↙</div>
+        <div class="ctrl btn-br" onmousedown="move('br')" ontouchstart="move('br')">↘</div>
+        
+        <div id="miss-sign">❌</div>
+    </div>
+
+    <div id="screen-export" class="overlay" style="display:none; z-index: 4000;">
+        <div class="menu-card" style="border-color: #FF9800; max-height: 90vh; overflow-y: auto; text-align: left;">
+            <h2 style="color:#FF9800; text-align:center; font-size: 28px; margin-bottom: 15px;">${expTitle}</h2>
+            <p style="font-size: 14px; margin-bottom: 10px; font-weight: bold; color: #333;">${expMsg}</p>
+            <textarea id="export-code-area" readonly style="width:100%; height:150px; margin-bottom:10px; border-radius:8px; border:1px solid #ccc; padding:8px; font-family:monospace; font-size:11px;"></textarea>
+            <button id="btn-copy-export" class="big-btn" style="background:#FF9800; margin-bottom: 10px;" onclick="copyExportCode()">${expCopy}</button>
+            <button class="big-btn" style="background:#4D96A9;" onclick="closeExport()">${expClose}</button>
+        </div>
+    </div>
+
+    <div id="screen-in-game-tasks" class="overlay" style="display:none; z-index: 3000;">
+        <div class="menu-card" style="max-height: 90vh; overflow-y: auto; text-align: left; border-color: #4D96A9;">
+            <h2 style="color:#4D96A9; text-align:center; font-size: 28px; margin-bottom: 15px;">⚙️ Task Settings</h2>
+            
+            <label style="font-weight:bold; font-size:14px; color:#333;">Questions (one per line):</label>
+            <textarea id="ig-tasks" style="width:100%; height:80px; margin-bottom:10px; border-radius:8px; border:1px solid #ccc; padding:8px; font-family:inherit;"></textarea>
+            
+            <label style="font-weight:bold; font-size:14px; color:#6BCB77;">Correct answers (in order):</label>
+            <textarea id="ig-correct" style="width:100%; height:80px; margin-bottom:10px; border-radius:8px; border:1px solid #6BCB77; padding:8px; font-family:inherit;"></textarea>
+            
+            <label style="font-weight:bold; font-size:14px; color:#FF6B9D;">Incorrect (comma-separated):</label>
+            <textarea id="ig-wrong" style="width:100%; height:80px; margin-bottom:15px; border-radius:8px; border:1px solid #FF6B9D; padding:8px; font-family:inherit;"></textarea>
+            
+            <button class="big-btn" style="background:#4D96A9;" onclick="saveIgTasks()">✅ Save and Continue</button>
+        </div>
+    </div>
+
+    <div id="screen-start" class="overlay" style="${startScreenStyle}">
+        <div class="admin-panel">
+            ${c.inGameInput && !isEditorDesignMode ? '<button class="subtle-btn" onclick="openIgTasks()" title="Настройки / Settings">' + c.btnTaskEmoji + '</button>' : ''}
+            ${c.allowDownload && !isEditorDesignMode ? '<button class="subtle-btn" onclick="downloadStandalone()" title="Скачать / Download">' + c.btnDownloadEmoji + '</button>' : ''}
+        </div>
+        <div class="menu-card">
+            <h2 style="color:#FF6B9D; font-size:36px; margin-bottom:10px; text-shadow: 2px 2px 0px #FFD93D;">${c.title}</h2>
+            <p style="margin-bottom:20px; font-size:18px; font-weight:600;">${c.instr}</p>
+            
+            <button class="big-btn" onclick="preStart(window.gameConfig.speed, 1)">${lang.easy}</button>
+            <button class="big-btn" style="background:linear-gradient(135deg, #FF6B9D 0%, #FFD93D 100%);" onclick="preStart(Math.max(1000, window.gameConfig.speed - 1000), 2)">${lang.hard}</button>
+        </div>
+    </div>
+
+    <div id="screen-countdown" class="overlay" style="display:none">
+        <div id="countdown">3</div>
+    </div>
+
+    <div id="q-modal" class="overlay" style="display:none; z-index: 2000; background: rgba(0,0,0,0.9);">
+        <div class="menu-card" style="border-color: #6BCB77;">
+            <div style="background: #E8F5E9; color: #6BCB77; padding: 10px 20px; border-radius: 15px; font-size: 32px; font-weight: 900; margin-bottom: 20px; border: 4px solid #6BCB77; display: inline-block;">
+                ⏱ <span id="q-timer-display">${c.qTimer}</span>
+            </div>
+            <h2 id="q-text">Question</h2>
+            <div id="answers" style="display:flex; flex-direction:column; width: 100%;"></div>
+        </div>
+    </div>
+
+    <div id="screen-result" class="overlay" style="display:none">
+        <div class="menu-card">
+            <h2 style="color:#FF6B9D; font-size:40px; margin:0; text-shadow: 2px 2px 0px #FFD93D;">${lang.end}</h2>
+            <div style="font-size:50px; margin:15px 0;">
+                ${c.award.startsWith('http') ? '<img src="'+c.award+'" style="width:100px">' : c.award}
+            </div>
+            <div class="stats-grid">
+                <div>${lang.score}: <b id="f-score" style="color:#6BCB77;">0</b></div>
+                <div>${lang.time}: <b id="f-time" style="color:#FFD93D;">0</b>s</div>
+                <div>${lang.miss}: <b id="f-miss" style="color:#FF6B9D;">0</b></div>
+            </div>
+            <div id="fb-slogan">${c.fbSlogan}</div>
+            
+            <button class="big-btn" style="background:linear-gradient(135deg, #FFD93D 0%, #FF6B9D 100%); color:#333;" onclick="restartGame()">${lang.again}</button>
+        </div>
+    </div>
+
+    <audio id="snd-success" src="${c.sndSuccess}" preload="auto"></audio>
+    <audio id="snd-miss" src="${c.sndMiss}" preload="auto"></audio>
+    <audio id="snd-bg" src="${c.bgMusic}" loop preload="auto"></audio>
+
+    <script id="config-script">
+        window.IS_DESIGN_MODE = ${isEditorDesignMode};
+        window.gameConfig = ${JSON.stringify(c).replace(/<\//g, '<\\/')};
+    <\/script>
+
+    <script>
+        function openIgTasks() {
+            document.getElementById('screen-start').style.display = 'none';
+            document.getElementById('screen-in-game-tasks').style.display = 'flex';
+            const nl = String.fromCharCode(10);
+            document.getElementById('ig-tasks').value = window.gameConfig.tasks.join(nl);
+            document.getElementById('ig-correct').value = window.gameConfig.correct.join(nl);
+            document.getElementById('ig-wrong').value = window.gameConfig.wrong.join(nl);
+        }
+
+        function saveIgTasks() {
+            const nl = String.fromCharCode(10);
+            const cr = String.fromCharCode(13);
+            const t = document.getElementById('ig-tasks').value;
+            const c = document.getElementById('ig-correct').value;
+            const w = document.getElementById('ig-wrong').value;
+            window.gameConfig.tasks = t.split(nl).map(x => x.replace(cr, '').trim()).filter(x => x !== '');
+            window.gameConfig.correct = c.split(nl).map(x => x.replace(cr, '').trim()).filter(x => x !== '');
+            window.gameConfig.wrong = w.split(nl).map(x => x.replace(cr, '').trim()).filter(x => x !== '');
+            if (window.gameConfig.tasks.length > 0) {
+                window.gameConfig.teacher = true;
+            }
+
+            // МАГИЯ: Обновляем скрипт конфигурации прямо в DOM
+            const configScript = document.getElementById('config-script');
+            if (configScript) {
+                configScript.textContent = '\\n        window.IS_DESIGN_MODE = false;\\n        window.gameConfig = ' + JSON.stringify(window.gameConfig, null, 4).replace(/<\\//g, '<\\\\/') + ';\\n    ';
+            }
+
+            document.getElementById('screen-in-game-tasks').style.display = 'none';
+            document.getElementById('screen-start').style.display = 'flex';
+        }
+
+        // ИСПРАВЛЕННАЯ ФУНКЦИЯ ДЛЯ СКАЧИВАНИЯ ИГРЫ ИЗНУТРИ
+        function downloadStandalone() {
+            const cloneDoc = document.documentElement.cloneNode(true);
+            const sStart = cloneDoc.querySelector('#screen-start');
+            if (sStart) sStart.style.display = 'flex';
+            
+            const screensToHide = ['#screen-in-game-tasks', '#screen-countdown', '#screen-result', '#q-modal', '#screen-export'];
+            screensToHide.forEach(id => {
+                const el = cloneDoc.querySelector(id);
+                if (el) el.style.display = 'none';
+            });
+            const eggs = cloneDoc.querySelectorAll('.egg');
+            eggs.forEach(e => e.remove());
+            
+            const finalHTML = '<!DOCTYPE html>\\n<html lang="' + window.gameConfig.lang + '">\\n' + cloneDoc.innerHTML + '\\n</html>';
+            // Заполняем и показываем модальное окно с кодом (Fallback для Genially)
+            document.getElementById('export-code-area').value = finalHTML;
+            document.getElementById('screen-export').style.display = 'flex';
+            
+            // Пытаемся запустить скачивание (в Genially iFrame это будет заблокировано)
+            try {
+                const blob = new Blob([finalHTML], { type: 'text/html;charset=utf-8' });
+                const a = document.createElement('a');
+                a.href = URL.createObjectURL(blob);
+                a.download = 'wolf_game_custom.html';
+                a.style.display = 'none';
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+            } catch (e) {
+                console.log("Скачивание заблокировано iframe политикой. Используйте ручное копирование кода.", e);
+            }
+        }
+
+        function copyExportCode() {
+            const area = document.getElementById('export-code-area');
+            area.select();
+            document.execCommand('copy');
+            const btn = document.getElementById('btn-copy-export');
+            if (btn) {
+                const oldText = btn.innerHTML;
+                btn.innerHTML = '✅ ${expCopied}';
+                setTimeout(() => { btn.innerHTML = oldText; }, 2000);
+            }
+        }
+
+        function closeExport() {
+            document.getElementById('screen-export').style.display = 'none';
+        }
+
+        function restartGame() {
+            document.getElementById('screen-result').style.display = 'none';
+            score = 0;
+            misses = 0;
+            timeSpent = 0;
+            timeLeft = window.gameConfig.timer;
+            
+            document.getElementById('f-score').innerText = '0';
+            document.getElementById('f-time').innerText = '0';
+            document.getElementById('f-miss').innerText = '0';
+            document.getElementById('score-val').innerText = score;
+            document.getElementById('timer-val').innerText = timeLeft;
+            
+            document.getElementById('top-ui').style.display = 'none';
+            document.getElementById('screen-start').style.display = 'flex';
+        }
+
+        let score = 0;
+        let misses = 0;
+        let timeSpent = 0;
+        let timeLeft = 0; 
+        let gameRunning = false;
+        let isPaused = false;
+        let currentPos = 'bl';
+        let eggSpeed = 2500;
+        let pointsPerEgg = 1;
+        let mainTimerInterval, qTimerInterval, spawnTimeout, countdownTimer;
+        
+        let askedQuestions = [];
+        let currentQuestionIndex = 0;
+        let audioUnlocked = false;
+        let synthAudioCtx = null;
+
+        function getAudioCtx() {
+            if (!synthAudioCtx) {
+                synthAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (synthAudioCtx.state === 'suspended') {
+                synthAudioCtx.resume();
+            }
+            return synthAudioCtx;
+        }
+
+        function playSynthSound(type) {
+            try {
+                const audioContext = getAudioCtx();
+                if (type === 'catch') {
+                    const times = [0, 0.1, 0.2];
+                    const freqs = [523.25, 659.25, 783.99];
+                    times.forEach((time, i) => {
+                        const osc = audioContext.createOscillator();
+                        const gain = audioContext.createGain();
+                        osc.connect(gain);
+                        gain.connect(audioContext.destination);
+                        osc.frequency.value = freqs[i];
+                        osc.type = 'sine';
+                        gain.gain.setValueAtTime(0.3, audioContext.currentTime + time);
+                        gain.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + time + 0.4);
+                        osc.start(audioContext.currentTime + time);
+                        osc.stop(audioContext.currentTime + time + 0.4);
+                    });
+                } else if (type === 'break') {
+                    const osc = audioContext.createOscillator();
+                    const gain = audioContext.createGain();
+                    osc.connect(gain);
+                    gain.connect(audioContext.destination);
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(500, audioContext.currentTime);
+                    osc.frequency.exponentialRampToValueAtTime(80, audioContext.currentTime + 0.4);
+                    gain.gain.setValueAtTime(0.35, audioContext.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.4);
+                    osc.start(audioContext.currentTime);
+                    osc.stop(audioContext.currentTime + 0.4);
+                } else if (type === 'correct') {
+                    const melody = [
+                        { freq: 523.25, time: 0 },
+                        { freq: 659.25, time: 0.15 },
+                        { freq: 783.99, time: 0.3 },
+                        { freq: 1046.50, time: 0.45 }
+                    ];
+                    melody.forEach(note => {
+                        const osc = audioContext.createOscillator();
+                        const gain = audioContext.createGain();
+                        osc.connect(gain);
+                        gain.connect(audioContext.destination);
+                        osc.frequency.value = note.freq;
+                        osc.type = 'sine';
+                        gain.gain.setValueAtTime(0.32, audioContext.currentTime + note.time);
+                        gain.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + note.time + 0.5);
+                        osc.start(audioContext.currentTime + note.time);
+                        osc.stop(audioContext.currentTime + note.time + 0.5);
+                    });
+                } else if (type === 'wrong') {
+                    const notes = [
+                        { freq: 392, time: 0 },
+                        { freq: 349.23, time: 0.2 },
+                        { freq: 293.66, time: 0.4 }
+                    ];
+                    notes.forEach(note => {
+                        const osc = audioContext.createOscillator();
+                        const gain = audioContext.createGain();
+                        osc.connect(gain);
+                        gain.connect(audioContext.destination);
+                        osc.type = 'sine';
+                        osc.frequency.value = note.freq;
+                        gain.gain.setValueAtTime(0.25, audioContext.currentTime + note.time);
+                        gain.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + note.time + 0.5);
+                        osc.start(audioContext.currentTime + note.time);
+                        osc.stop(audioContext.currentTime + note.time + 0.5);
+                    });
+                } else if (type === 'tick') {
+                    const osc = audioContext.createOscillator();
+                    const gain = audioContext.createGain();
+                    osc.connect(gain);
+                    gain.connect(audioContext.destination);
+                    osc.frequency.value = 800;
+                    osc.type = 'sine';
+                    gain.gain.setValueAtTime(0.25, audioContext.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.2);
+                    osc.start(audioContext.currentTime);
+                    osc.stop(audioContext.currentTime + 0.2);
+                } else if (type === 'gameStart') {
+                    const melody = [
+                        { freq: 523.25, time: 0 },
+                        { freq: 659.25, time: 0.12 },
+                        { freq: 783.99, time: 0.24 },
+                        { freq: 1046.50, time: 0.36 }
+                    ];
+                    melody.forEach(note => {
+                        const osc = audioContext.createOscillator();
+                        const gain = audioContext.createGain();
+                        osc.connect(gain);
+                        gain.connect(audioContext.destination);
+                        osc.frequency.value = note.freq;
+                        osc.type = 'sine';
+                        gain.gain.setValueAtTime(0.28, audioContext.currentTime + note.time);
+                        gain.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + note.time + 0.35);
+                        osc.start(audioContext.currentTime + note.time);
+                        osc.stop(audioContext.currentTime + note.time + 0.35);
+                    });
+                } else if (type === 'gameEnd') {
+                    const melody = [
+                        { freq: 1046.50, time: 0 },
+                        { freq: 987.77, time: 0.12 },
+                        { freq: 880.00, time: 0.24 },
+                        { freq: 783.99, time: 0.36 },
+                        { freq: 659.25, time: 0.48 },
+                        { freq: 523.25, time: 0.6 }
+                    ];
+                    melody.forEach(note => {
+                        const osc = audioContext.createOscillator();
+                        const gain = audioContext.createGain();
+                        osc.connect(gain);
+                        gain.connect(audioContext.destination);
+                        osc.frequency.value = note.freq;
+                        osc.type = 'sine';
+                        gain.gain.setValueAtTime(0.28, audioContext.currentTime + note.time);
+                        gain.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + note.time + 0.45);
+                        osc.start(audioContext.currentTime + note.time);
+                        osc.stop(audioContext.currentTime + note.time + 0.45);
+                    });
+                }
+            } catch (error) {
+                console.log("AudioContext error:", error);
+            }
+        }
+
+        document.body.addEventListener('click', () => {
+            if(audioUnlocked) return;
+            getAudioCtx();
+            ['snd-success', 'snd-miss', 'snd-bg'].forEach(id => {
+                let el = document.getElementById(id);
+                if(el && el.src) {
+                    el.play().then(() => {
+                        if(id !== 'snd-bg' || !gameRunning) { el.pause(); el.currentTime = 0; }
+                    }).catch(()=>{});
+                }
+            });
+            audioUnlocked = true;
+        }, { once: true });
+
+        function playSound(id) {
+            const snd = document.getElementById(id);
+            if(snd && snd.src) {
+                snd.currentTime = 0;
+                let playPromise = snd.play();
+                if (playPromise !== undefined) {
+                    playPromise.catch(error => console.log("Audio prevented:", error));
+                }
+            }
+        }
+
+        function move(p) {
+            currentPos = p;
+            const s = document.getElementById('wolf-sprite');
+            let ty = 0;
+            
+            if(p.includes('l')) { s.classList.add('mirror'); }
+            else { s.classList.remove('mirror'); }
+            
+            if(p.includes('t')) ty = -window.gameConfig.wolfAmpY;
+            else ty = window.gameConfig.wolfAmpY;
+
+            const wolf = document.getElementById('wolf');
+            wolf.style.transform = \`translate(-50%, calc(-50% + \${ty}%))\`;
+        }
+
+        function preStart(speed, pts) {
+            eggSpeed = speed;
+            pointsPerEgg = pts;
+            document.getElementById('screen-start').style.display = 'none';
+            document.getElementById('screen-countdown').style.display = 'flex';
+            
+            timeLeft = window.gameConfig.timer;
+            
+            if(window.gameConfig.bgMusic) document.getElementById('snd-bg').play().catch(()=>{});
+            
+            let count = 3;
+            const cd = document.getElementById('countdown');
+            cd.style.display = 'block';
+            cd.innerText = count;
+            playSynthSound('tick');
+            
+            clearInterval(countdownTimer);
+            countdownTimer = setInterval(() => {
+                count--;
+                if(count > 0) {
+                    cd.innerText = count;
+                    playSynthSound('tick');
+                } else {
+                    clearInterval(countdownTimer);
+                    startGame();
+                }
+            }, 1000);
+        }
+
+        function startGame() {
+            document.getElementById('screen-countdown').style.display = 'none';
+            document.getElementById('top-ui').style.display = 'flex';
+            gameRunning = true;
+            isPaused = false;
+            
+            playSynthSound('gameStart');
+            
+            askedQuestions = [];
+            currentQuestionIndex = 0;
+            mainTimerInterval = setInterval(() => {
+                if(!gameRunning || isPaused) return;
+                timeLeft--;
+                timeSpent++;
+                document.getElementById('timer-val').innerText = timeLeft;
+                if(timeLeft <= 0) endGame();
+            }, 1000);
+            spawnCycle();
+        }
+
+        function spawnCycle() {
+            if(!gameRunning) return;
+            if(!isPaused) spawn();
+            spawnTimeout = setTimeout(spawnCycle, eggSpeed * 0.85);
+        }
+
+        function spawn() {
+            const conf = window.gameConfig;
+            const egg = document.createElement('img');
+            // ИСПРАВЛЕНО: conf.egg вместо conf.eggImg
+            egg.src = conf.egg;
+            egg.className = 'egg';
+            
+            const isTop = Math.random() > 0.5;
+            const isLeft = Math.random() > 0.5;
+            const side = (isTop ? 't' : 'b') + (isLeft ? 'l' : 'r');
+            
+            egg.style.top = isTop ? conf.eggTopY+'%' : conf.eggBottomY+'%';
+            if(isLeft) egg.style.left = conf.eggX + '%';
+            else egg.style.right = conf.eggX + '%';
+            
+            document.getElementById('game-area').appendChild(egg);
+            
+            setTimeout(() => {
+                egg.style.transition = 'all ' + (eggSpeed/1000) + 's linear';
+                egg.style.top = isTop ? conf.eggFinalTopY + '%' : conf.eggFinalBottomY + '%';
+                if(isLeft) egg.style.left = conf.eggFinalX + '%';
+                else egg.style.right = conf.eggFinalX + '%';
+                egg.style.transform = 'rotate(' + (parseInt(conf.eggAngle) + 360) + 'deg)';
+            }, 50);
+
+            setTimeout(() => {
+                if(currentPos === side && gameRunning && !isPaused) {
+                    handleCatch();
+                } else if (gameRunning && !isPaused) {
+                    showMiss();
+                }
+                if(egg.parentNode) egg.remove();
+            }, eggSpeed);
+        }
+
+        function showMiss() {
+            misses++;
+            const ms = document.getElementById('miss-sign');
+            if(ms) ms.style.display = 'block';
+            playSound('snd-miss');
+            playSynthSound('break');
+            setTimeout(() => { if(ms) ms.style.display = 'none'; }, 500);
+        }
+
+        function handleCatch() {
+            const conf = window.gameConfig;
+            playSynthSound('catch');
+            
+            if(conf.teacher && conf.tasks && conf.tasks.length > 0) {
+                showQuestionModal();
+            } else {
+                score += pointsPerEgg;
+                document.getElementById('score-val').innerText = score;
+                playSound('snd-success');
+            }
+        }
+
+        function showQuestionModal() {
+            isPaused = true;
+            const c = window.gameConfig;
+            
+            let availableTasks = [];
+            for (let i = 0; i < c.tasks.length; i++) {
+                if (c.qRepeat || !askedQuestions.includes(i)) {
+                    availableTasks.push(i);
+                }
+            }
+
+            if (availableTasks.length === 0) {
+                score += pointsPerEgg;
+                document.getElementById('score-val').innerText = score;
+                playSound('snd-success');
+                isPaused = false;
+                return;
+            }
+
+            let idx;
+            if (c.qRandom) {
+                idx = availableTasks[Math.floor(Math.random() * availableTasks.length)];
+            } else {
+                if (!c.qRepeat) {
+                    idx = availableTasks[0];
+                } else {
+                    idx = currentQuestionIndex % c.tasks.length;
+                    currentQuestionIndex++;
+                }
+            }
+
+            if (!c.qRepeat) {
+                askedQuestions.push(idx);
+            }
+            
+            document.getElementById('q-text').innerText = c.tasks[idx] || 'Question?';
+            const modal = document.getElementById('q-modal');
+            modal.style.display = 'flex';
+            
+            const correctAns = c.correct[idx] || '';
+            const wrongAnsArr = (c.wrong[idx] || '').split(',').map(x => x.trim()).filter(x => x !== '');
+            const btns = [correctAns, ...wrongAnsArr].filter(Boolean);
+            btns.sort(() => Math.random() - 0.5); 
+            
+            const container = document.getElementById('answers');
+            container.innerHTML = '';
+            btns.forEach(a => {
+                const b = document.createElement('button');
+                b.className = 'ans-btn';
+                b.innerText = a;
+                b.onclick = () => {
+                    clearInterval(qTimerInterval);
+                    if(a === correctAns) {
+                        score += pointsPerEgg;
+                        document.getElementById('score-val').innerText = score;
+                        playSound('snd-success');
+                        playSynthSound('correct');
+                        closeQuestionAndResume();
+                    } else {
+                        misses++;
+                        playSound('snd-miss');
+                        playSynthSound('wrong');
+                        closeQuestionAndResume();
+                    }
+                };
+                container.appendChild(b);
+            });
+
+            let qTimeLeft = c.qTimer;
+            document.getElementById('q-timer-display').innerText = qTimeLeft;
+            qTimerInterval = setInterval(() => {
+                qTimeLeft--;
+                document.getElementById('q-timer-display').innerText = qTimeLeft;
+                if(qTimeLeft <= 3 && qTimeLeft > 0) playSynthSound('tick');
+                
+                if(qTimeLeft <= 0) {
+                    misses++;
+                    playSound('snd-miss');
+                    playSynthSound('wrong');
+                    clearInterval(qTimerInterval);
+                    closeQuestionAndResume(); 
+                }
+            }, 1000);
+        }
+
+        function closeQuestionAndResume() {
+            document.getElementById('q-modal').style.display = 'none';
+            setTimeout(() => { isPaused = false; }, 500);
+        }
+
+        function endGame() {
+            gameRunning = false;
+            isPaused = true;
+            clearInterval(mainTimerInterval);
+            clearInterval(qTimerInterval);
+            clearInterval(countdownTimer);
+            clearTimeout(spawnTimeout);
+            
+            playSynthSound('gameEnd');
+            
+            const bgSnd = document.getElementById('snd-bg');
+            if(bgSnd && bgSnd.src) { bgSnd.pause(); bgSnd.currentTime = 0; }
+            
+            const eggs = document.querySelectorAll('.egg');
+            eggs.forEach(e => e.remove());
+            
+            document.getElementById('screen-start').style.display = 'none';
+            document.getElementById('screen-countdown').style.display = 'none';
+            document.getElementById('q-modal').style.display = 'none';
+            document.getElementById('screen-result').style.display = 'flex';
+            
+            document.getElementById('f-score').innerText = score;
+            document.getElementById('f-time').innerText = timeSpent;
+            document.getElementById('f-miss').innerText = misses;
+        }
+
+        function stopGame() {
+            gameRunning = false;
+            isPaused = true;
+            clearInterval(mainTimerInterval);
+            clearInterval(qTimerInterval);
+            clearInterval(countdownTimer);
+            clearTimeout(spawnTimeout);
+            
+            if (!window.IS_DESIGN_MODE) {
+                document.getElementById('screen-start').style.display = 'flex';
+            }
+            
+            document.getElementById('screen-countdown').style.display = 'none';
+            document.getElementById('q-modal').style.display = 'none';
+            
+            const eggs = document.querySelectorAll('.egg');
+            eggs.forEach(e => e.remove());
+        }
+
+        if (!window.IS_DESIGN_MODE) {
+            const ctrlBtns = document.querySelectorAll('.ctrl');
+            let dragEl = null, dndStartX = 0, dndStartY = 0, initX = 0, initY = 0;
+            let isDragged = false;
+
+            function getX(e) { return e.type.includes('touch') ? e.touches[0].clientX : e.clientX; }
+            function getY(e) { return e.type.includes('touch') ? e.touches[0].clientY : e.clientY; }
+
+            ctrlBtns.forEach(btn => {
+                btn.addEventListener('mousedown', dStart, {passive: false});
+                btn.addEventListener('touchstart', dStart, {passive: false});
+            });
+
+            document.addEventListener('mousemove', dMove, {passive: false});
+            document.addEventListener('touchmove', dMove, {passive: false});
+            document.addEventListener('mouseup', dEnd);
+            document.addEventListener('touchend', dEnd);
+
+            function dStart(e) {
+                dragEl = e.target;
+                isDragged = false;
+                dndStartX = getX(e);
+                dndStartY = getY(e);
+                
+                const parentRect = dragEl.parentElement.getBoundingClientRect();
+                const rect = dragEl.getBoundingClientRect();
+                let scaleX = parentRect.width / dragEl.parentElement.offsetWidth;
+                let scaleY = parentRect.height / dragEl.parentElement.offsetHeight;
+
+                initX = (rect.left - parentRect.left) / scaleX;
+                initY = (rect.top - parentRect.top) / scaleY;
+
+                dragEl.style.transition = 'none';
+                dragEl.style.zIndex = '99999';
+            }
+
+            function dMove(e) {
+                if (!dragEl) return;
+                const cx = getX(e);
+                const cy = getY(e);
+                const dxObj = cx - dndStartX;
+                const dyObj = cy - dndStartY;
+                
+                if (Math.abs(dxObj) > 3 || Math.abs(dyObj) > 3) isDragged = true;
+                
+                if (isDragged) {
+                    if (e.cancelable) e.preventDefault();
+                    const parentRect = dragEl.parentElement.getBoundingClientRect();
+                    let scaleX = parentRect.width / dragEl.parentElement.offsetWidth;
+                    let scaleY = parentRect.height / dragEl.parentElement.offsetHeight;
+                    
+                    let realDx = dxObj / scaleX;
+                    let realDy = dyObj / scaleY;
+                    
+                    let newX = ((initX + realDx) / dragEl.parentElement.offsetWidth) * 100;
+                    let newY = ((initY + realDy) / dragEl.parentElement.offsetHeight) * 100;
+                    
+                    dragEl.style.bottom = 'auto';
+                    dragEl.style.right = 'auto';
+                    dragEl.style.left = newX + '%';
+                    dragEl.style.top = newY + '%';
+                }
+            }
+
+            function dEnd(e) {
+                if (dragEl) {
+                    dragEl.style.transition = '0.1s';
+                    dragEl.style.zIndex = '100';
+                    dragEl = null;
+                }
+            }
+        }
+    <\/script>
+</body>
+</html>`;
+    }
+
+    function updateExportCode(c) {
+        const htmlExp = generateGameHTML(c, false);
+        const escapedHTML = htmlExp.replace(/&/g, '&amp;').replace(/'/g, '&#39;');
+        document.getElementById('iframe-code').value = `<div style="position:absolute; top:0; left:0; width:100%; height:100%; overflow:hidden;"><iframe srcdoc='${escapedHTML}' style="width:100%; height:100%; border:none;" allow="autoplay; fullscreen"></iframe></div>`;
+    }
+
+    function liveUpdate(shouldStop) {
+        const c = getGameConfig();
+        updateExportCode(c);
+        const activeElement = document.activeElement;
+        
+        if (activeElement && (activeElement.id === 'conf-lang' || activeElement.id === 'conf-bgMusic' || activeElement.id === 'conf-award' || activeElement.id === 'conf-fbSlogan' || activeElement.classList.contains('award-btn') || activeElement.id === 'conf-btnTaskEmoji' || activeElement.id === 'conf-btnDownloadEmoji')) {
+            if(shouldStop) fullReload();
+            return;
+        }
+
+        const iframe = document.getElementById('game-preview');
+        if(iframe.contentWindow) {
+            const win = iframe.contentWindow;
+            const doc = iframe.contentDocument;
+            
+            if(doc && doc.documentElement) {
+                doc.documentElement.style.setProperty('--bg', `url('${c.bg}')`);
+                doc.documentElement.style.setProperty('--wolf-size', `${c.wolfSize}%`);
+                doc.documentElement.style.setProperty('--wolf-y', `${c.wolfY}%`);
+                doc.documentElement.style.setProperty('--egg-size', `${c.eggSize}px`);
+                doc.documentElement.style.setProperty('--egg-z', `${c.eggZ}`);
+                doc.documentElement.style.setProperty('--btn-bg', c.btnBg);
+                doc.documentElement.style.setProperty('--btn-up-y', `${c.btnUpY}%`);
+                doc.documentElement.style.setProperty('--btn-up-x', `${c.btnUpX}%`);
+                doc.documentElement.style.setProperty('--btn-down-y', `${c.btnDownY}%`);
+                doc.documentElement.style.setProperty('--btn-down-x', `${c.btnDownX}%`);
+                doc.documentElement.style.setProperty('--rail-img', c.rail ? `url('${c.rail}')` : 'none');
+                doc.documentElement.style.setProperty('--rail-w', `${c.railW}%`);
+                doc.documentElement.style.setProperty('--rail-h', `${c.railH}px`);
+                doc.documentElement.style.setProperty('--rail-angle', `${c.railAngle}deg`);
+                doc.documentElement.style.setProperty('--rail-top-y', `${c.railTopY}%`);
+                doc.documentElement.style.setProperty('--rail-bot-y', `${c.railBottomY}%`);
+                doc.documentElement.style.setProperty('--rail-x', `${c.railX}%`);
+                
+                doc.documentElement.style.setProperty('--egg-top-y', `${c.eggTopY}%`);
+                doc.documentElement.style.setProperty('--egg-bot-y', `${c.eggBottomY}%`);
+                doc.documentElement.style.setProperty('--egg-x', `${c.eggX}%`);
+                
+                doc.documentElement.style.setProperty('--egg-final-top-y', `${c.eggFinalTopY}%`);
+                doc.documentElement.style.setProperty('--egg-final-bot-y', `${c.eggFinalBottomY}%`);
+                doc.documentElement.style.setProperty('--egg-final-x', `${c.eggFinalX}%`);
+                
+                doc.documentElement.style.setProperty('--q-font', c.taskFont);
+                doc.documentElement.style.setProperty('--q-size', `${c.taskFontSize}px`);
+                doc.documentElement.style.setProperty('--q-color', c.taskColor);
+                doc.documentElement.style.setProperty('--a-font', c.eggFont);
+                doc.documentElement.style.setProperty('--a-size', `${c.eggFontSize}px`);
+                doc.documentElement.style.setProperty('--a-color', c.eggColor);
+                
+                doc.documentElement.style.setProperty('--fb-font', c.fbFont);
+                doc.documentElement.style.setProperty('--fb-size', `${c.fbFontSize}px`);
+                doc.documentElement.style.setProperty('--fb-color', c.fbColor);
+                
+                doc.documentElement.style.setProperty('--ui-font', c.uiFont);
+                doc.documentElement.style.setProperty('--ui-size', `${c.uiFontSize}px`);
+                doc.documentElement.style.setProperty('--ui-color', c.uiColor);
+                doc.documentElement.style.setProperty('--ui-y', `${c.uiY}%`);
+                doc.documentElement.style.setProperty('--ui-align', c.uiAlign);
+
+                const wolfImg = doc.getElementById('wolf-sprite');
+                if(wolfImg) wolfImg.src = c.wolf;
+                
+                const eggImgs = doc.querySelectorAll('.egg');
+                eggImgs.forEach(e => e.src = c.egg);
+                
+                const ghostEggs = doc.querySelectorAll('.ghost-egg');
+                ghostEggs.forEach(e => e.src = c.egg);
+
+                const audioSuccess = doc.getElementById('snd-success');
+                if (audioSuccess && audioSuccess.src !== c.sndSuccess) {
+                    audioSuccess.src = c.sndSuccess;
+                    audioSuccess.load();
+                }
+                const audioMiss = doc.getElementById('snd-miss');
+                if (audioMiss && audioMiss.src !== c.sndMiss) {
+                    audioMiss.src = c.sndMiss;
+                    audioMiss.load();
+                }
+            }
+
+            if(win && win.gameConfig) {
+                Object.assign(win.gameConfig, c);
+            }
+
+            if(shouldStop && typeof win.stopGame === 'function') {
+                win.stopGame();
+            }
+        }
+    }
+
+    function enableButtonDrag() {
+        const iframe = document.getElementById('game-preview');
+        if (!iframe || !iframe.contentWindow) return;
+        const iDoc = iframe.contentWindow.document;
+
+        const dragConfigs = [
+            { selector: '.btn-tl', xVar: '--btn-up-x', yVar: '--btn-up-y', xInput: 'conf-btnUpX', yInput: 'conf-btnUpY', isRight: false, isBottom: false },
+            { selector: '.btn-tr', xVar: '--btn-up-x', yVar: '--btn-up-y', xInput: 'conf-btnUpX', yInput: 'conf-btnUpY', isRight: true, isBottom: false },
+            { selector: '.btn-bl', xVar: '--btn-down-x', yVar: '--btn-down-y', xInput: 'conf-btnDownX', yInput: 'conf-btnDownY', isRight: false, isBottom: true },
+            { selector: '.btn-br', xVar: '--btn-down-x', yVar: '--btn-down-y', xInput: 'conf-btnDownX', yInput: 'conf-btnDownY', isRight: true, isBottom: true }
+        ];
+
+        dragConfigs.forEach(cfg => {
+            const el = iDoc.querySelector(cfg.selector);
+            if (!el) return;
+
+            el.style.zIndex = '99999';
+            el.style.pointerEvents = 'auto';
+            el.style.cursor = 'grab';
+
+            let isDragging = false;
+            let startX, startY, initialX, initialY;
+
+            el.addEventListener('mousedown', function(e) {
+                if(!iDoc.defaultView.IS_DESIGN_MODE) return; 
+                
+                isDragging = true;
+                el.style.cursor = 'grabbing';
+            
+                startX = e.clientX;
+                startY = e.clientY;
+
+                const rootStyle = getComputedStyle(iDoc.documentElement);
+                initialX = parseFloat(rootStyle.getPropertyValue(cfg.xVar)) || 0;
+                initialY = parseFloat(rootStyle.getPropertyValue(cfg.yVar)) || 0;
+
+                e.preventDefault();
+                e.stopPropagation();
+            });
+
+            iDoc.addEventListener('mousemove', function(e) {
+                if (!isDragging) return;
+                
+                const dx = e.clientX - startX;
+                const dy = e.clientY - startY;
+
+                let percentX = (dx / iframe.clientWidth) * 100;
+                let percentY = (dy / iframe.clientHeight) * 100;
+
+                if(cfg.isRight) percentX = -percentX;
+                if(cfg.isBottom) percentY = -percentY;
+                
+                const newX = (initialX + percentX).toFixed(1);
+                const newY = (initialY + percentY).toFixed(1);
+
+                iDoc.documentElement.style.setProperty(cfg.xVar, newX + '%');
+                iDoc.documentElement.style.setProperty(cfg.yVar, newY + '%');
+                
+                const inputX = document.getElementById(cfg.xInput);
+                const inputY = document.getElementById(cfg.yInput);
+                if (inputX) inputX.value = newX;
+                if (inputY) inputY.value = newY;
+                
+                updateExportCode(getGameConfig());
+            });
+
+            iDoc.addEventListener('mouseup', function() {
+                if (isDragging) { isDragging = false; el.style.cursor = 'grab'; }
+            });
+            
+            iDoc.addEventListener('mouseleave', function() {
+                isDragging = false; el.style.cursor = 'grab';
+            });
+        });
+    }
+
+    function fullReload() {
+        const c = getGameConfig();
+        const html = generateGameHTML(c, previewMode === 'design');
+        const iframe = document.getElementById('game-preview');
+        
+        iframe.onload = function() {
+            if (previewMode === 'design') {
+                enableButtonDrag();
+            }
+        };
+        
+        iframe.srcdoc = html;
+        updateExportCode(c);
+    }
+
+    function copyIframe() {
+        const area = document.getElementById('iframe-code');
+        area.select();
+        document.execCommand('copy');
+        alert("Код для Genially скопирован! Аудио, визуал и настройки сохранены.");
+    }
+
+    function downloadEditorHTML() {
+        const config = getGameConfig();
+        const htmlContent = generateGameHTML(config, false); 
+        
+        const blob = new Blob([htmlContent], { type: "text/html;charset=utf-8" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = "wolf_game_english.html";
+        a.style.display = "none";
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+    }
+
+    function saveProject() {
+        const config = getGameConfig();
+        const blob = new Blob([JSON.stringify(config, null, 2)], {type: "application/json"});
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = "wolf_project_v78_ultimate.json";
+        a.click();
+    }
+
+    function loadProject(event) {
+        const file = event.target.files[0];
+        if(!file) return;
+        
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            try {
+                const config = JSON.parse(e.target.result);
+                document.getElementById('conf-lang').value = config.lang || 'en';
+                document.getElementById('conf-bgMusic').value = config.bgMusic || '';
+                document.getElementById('conf-bg').value = config.bg || '';
+                document.getElementById('conf-wolf').value = config.wolf || '';
+                document.getElementById('conf-wolfSize').value = config.wolfSize || 60;
+                document.getElementById('conf-wolfY').value = config.wolfY || 50;
+                document.getElementById('conf-wolfAmpX').value = config.wolfAmpX || 25;
+                document.getElementById('conf-wolfAmpY').value = config.wolfAmpY || 20;
+                
+                document.getElementById('conf-egg').value = config.egg || '';
+                document.getElementById('conf-eggSize').value = config.eggSize || 45;
+                document.getElementById('conf-eggZ').value = config.eggZ || 20;
+                document.getElementById('conf-eggAngle').value = config.eggAngle || 0;
+                
+                document.getElementById('conf-eggTopY').value = config.eggTopY || 15;
+                document.getElementById('conf-eggBottomY').value = config.eggBottomY || 55;
+                document.getElementById('conf-eggX').value = config.eggX || 8;
+                
+                document.getElementById('conf-eggFinalTopY').value = config.eggFinalTopY || 35;
+                document.getElementById('conf-eggFinalBottomY').value = config.eggFinalBottomY || 60;
+                document.getElementById('conf-eggFinalX').value = config.eggFinalX || 38;
+                
+                document.getElementById('conf-rail').value = config.rail || '';
+                document.getElementById('conf-railW').value = config.railW !== undefined ? config.railW : 30;
+                document.getElementById('conf-railH').value = config.railH !== undefined ? config.railH : 15;
+                document.getElementById('conf-railAngle').value = config.railAngle !== undefined ? config.railAngle : 15;
+                document.getElementById('conf-railTopY').value = config.railTopY !== undefined ? config.railTopY : 18;
+                document.getElementById('conf-railBottomY').value = config.railBottomY !== undefined ? config.railBottomY : 58;
+                document.getElementById('conf-railX').value = config.railX !== undefined ? config.railX : -2;
+                
+                document.getElementById('conf-fbFont').value = config.fbFont || "'Fredoka', sans-serif";
+                document.getElementById('conf-fbFontSize').value = config.fbFontSize || 26;
+                document.getElementById('conf-fbColor').value = config.fbColor || '#4D96A9';
+                document.getElementById('conf-fbSlogan').value = config.fbSlogan || "Great job!";
+
+                document.getElementById('conf-taskFont').value = config.taskFont || "'Fredoka', sans-serif";
+                document.getElementById('conf-taskFontSize').value = config.taskFontSize || 28;
+                document.getElementById('conf-taskColor').value = config.taskColor || '#333333';
+                document.getElementById('conf-eggFont').value = config.eggFont || "'Fredoka', sans-serif";
+                document.getElementById('conf-eggFontSize').value = config.eggFontSize || 20;
+                document.getElementById('conf-eggColor').value = config.eggColor || '#ffffff';
+
+                document.getElementById('conf-uiFont').value = config.uiFont || "'Fredoka', sans-serif";
+                document.getElementById('conf-uiFontSize').value = config.uiFontSize || 20;
+                document.getElementById('conf-uiColor').value = config.uiColor || '#333333';
+                document.getElementById('conf-uiY').value = config.uiY !== undefined ? config.uiY : 3;
+                document.getElementById('conf-uiAlign').value = config.uiAlign || 'center';
+
+                document.getElementById('conf-speed').value = config.speed || 2500;
+                document.getElementById('conf-btnBg').value = config.btnBg || '#323232';
+                document.getElementById('conf-btnUpY').value = config.btnUpY || 20;
+                document.getElementById('conf-btnUpX').value = config.btnUpX !== undefined ? config.btnUpX : 3;
+                document.getElementById('conf-btnDownY').value = config.btnDownY || 20;
+                document.getElementById('conf-btnDownX').value = config.btnDownX !== undefined ? config.btnDownX : 3;
+                
+                document.getElementById('conf-timer').value = config.timer || 60;
+                document.getElementById('conf-qTimer').value = config.qTimer || 10;
+                
+                document.getElementById('conf-teacherMode').checked = config.teacher !== false;
+                document.getElementById('conf-qRandom').checked = config.qRandom !== false;
+                document.getElementById('conf-qRepeat').checked = config.qRepeat !== false;
+                document.getElementById('conf-inGameInput').checked = config.inGameInput === true;
+                document.getElementById('conf-allowDownload').checked = config.allowDownload !== false;
+                document.getElementById('conf-btnTaskEmoji').value = config.btnTaskEmoji || '📝';
+                document.getElementById('conf-btnDownloadEmoji').value = config.btnDownloadEmoji || '💾';
+
+                document.getElementById('conf-title').value = config.title || "Help the Wolf catch the eggs!";
+                document.getElementById('conf-instr').value = config.instr || "Use the buttons to catch!";
+                document.getElementById('conf-award').value = config.award || '🏆';
+                
+                document.getElementById('conf-tasks').value = (config.tasks || []).join('\n');
+                document.getElementById('conf-correct').value = (config.correct || []).join('\n');
+                document.getElementById('conf-wrong').value = (config.wrong || []).join('\n');
+                document.getElementById('conf-sndSuccess').value = config.sndSuccess || 'https://www.soundjay.com/buttons/button-3.mp3';
+                document.getElementById('conf-sndMiss').value = config.sndMiss || 'https://www.soundjay.com/buttons/beep-10.mp3';
+                
+                fullReload();
+            } catch(err) {
+                alert("Ошибка при загрузке файла!");
+            }
+        };
+        reader.readAsText(file);
+    }
+</script>
+</body>
+</html>
